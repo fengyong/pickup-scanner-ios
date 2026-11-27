@@ -1,0 +1,674 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0772DF39519AA7FD2D80B573 /* RecognitionEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC438DCB2E61903F9535D932 /* RecognitionEngine.swift */; };
+		3159F5A21EB4489AD043CD53 /* HapticsService.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE01A0ABD1AC6CBDEBDB18E7 /* HapticsService.swift */; };
+		347EB084B32D25C511342CB8 /* SettingsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1FD611679FBEE3E6B7FAB3DF /* SettingsStore.swift */; };
+		4CC5824EAFC56416AFAFC466 /* CameraService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBC232E51DE747B7074843CF /* CameraService.swift */; };
+		50B547AD2544743D6158FB4A /* MatcherTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F4EB69AE6C6A2144B2EBD10 /* MatcherTests.swift */; };
+		5100BB23B07C61E1060505A4 /* Matcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B16FE9652600517F8BE614E /* Matcher.swift */; };
+		5214A96101F68231B89BF626 /* ScanViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B44B8832B7283E4838CBB08 /* ScanViewModel.swift */; };
+		6AD53A31C87634456B5EE761 /* VisionEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B90D4A781FC779A2B2F8EE77 /* VisionEngineTests.swift */; };
+		6E1B12385A6049C444260AA7 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A836DED78ADC61D3E66AC58 /* SettingsView.swift */; };
+		7FB4BC4D9A0B7A498C0F8A20 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C2A499CAEA9519907E89721D /* Assets.xcassets */; };
+		80293C671D096390316EA686 /* MiPickupScannerApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 907078BAAC3A514ABF7147C1 /* MiPickupScannerApp.swift */; };
+		8148CFEB972EEEFF85A3F624 /* UITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BED86FEEB25A67ED22A9EF30 /* UITests.swift */; };
+		98D10504CF7C1046EC67C411 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0A8B4F70D52D25123DE107A /* Theme.swift */; };
+		9A0BD71BB049AF9EBCDB72CB /* SpeechParserTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01C6CD238B249EC13B29F22F /* SpeechParserTests.swift */; };
+		B9D814BE6A1ED1C6907EEC61 /* EngineFactoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 452838E163734A86510DCF88 /* EngineFactoryTests.swift */; };
+		CDCE7BE817D4FD620F2F62A9 /* pile.jpg in Resources */ = {isa = PBXBuildFile; fileRef = F8C3F87FA3273723B4399225 /* pile.jpg */; };
+		D5A8854854140D84FE9C43E8 /* ScanView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56EEC29FD1249F166C017F5A /* ScanView.swift */; };
+		EABFF7B7009477673E5D4211 /* HistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F3D206AABF7C3592DD90C17 /* HistoryView.swift */; };
+		F6B1AD3E2CE8120825EFB7C6 /* SpeechService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49E126654D44E739AD336D79 /* SpeechService.swift */; };
+		F79A41B05C639F98F7B1C05D /* HistoryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCD1442B88088B50A3396A2A /* HistoryStore.swift */; };
+		F7F37F9A837B1DECD48BAD57 /* Constants.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D876C25B6A860A5DA537E1A /* Constants.swift */; };
+		FCED919E9394BF8BB94FB2FD /* SpeechParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C3A657EF1E849F63FDEEF59 /* SpeechParser.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		45294B4672AAAF2ABEDD6187 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 3789746F18F21B5A643C0D9C /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = F4152D1C9E8C4682D52BE021;
+			remoteInfo = MiPickupScanner;
+		};
+		EC4D8CE2B5C15B8B3911F496 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 3789746F18F21B5A643C0D9C /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = F4152D1C9E8C4682D52BE021;
+			remoteInfo = MiPickupScanner;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		01C6CD238B249EC13B29F22F /* SpeechParserTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechParserTests.swift; sourceTree = "<group>"; };
+		12932814BA4E14AD1A7F6F6C /* MiPickupScannerUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = MiPickupScannerUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		1B44B8832B7283E4838CBB08 /* ScanViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScanViewModel.swift; sourceTree = "<group>"; };
+		1FD611679FBEE3E6B7FAB3DF /* SettingsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsStore.swift; sourceTree = "<group>"; };
+		26BC7594BB0D6137CF47D1B2 /* MiPickupScanner.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = MiPickupScanner.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		452838E163734A86510DCF88 /* EngineFactoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EngineFactoryTests.swift; sourceTree = "<group>"; };
+		49E126654D44E739AD336D79 /* SpeechService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechService.swift; sourceTree = "<group>"; };
+		4A836DED78ADC61D3E66AC58 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		56EEC29FD1249F166C017F5A /* ScanView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScanView.swift; sourceTree = "<group>"; };
+		6B16FE9652600517F8BE614E /* Matcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Matcher.swift; sourceTree = "<group>"; };
+		6C3A657EF1E849F63FDEEF59 /* SpeechParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechParser.swift; sourceTree = "<group>"; };
+		6F3D206AABF7C3592DD90C17 /* HistoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryView.swift; sourceTree = "<group>"; };
+		6F4EB69AE6C6A2144B2EBD10 /* MatcherTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MatcherTests.swift; sourceTree = "<group>"; };
+		7D876C25B6A860A5DA537E1A /* Constants.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Constants.swift; sourceTree = "<group>"; };
+		907078BAAC3A514ABF7147C1 /* MiPickupScannerApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiPickupScannerApp.swift; sourceTree = "<group>"; };
+		AE8E996C49F82501CFB1BE89 /* MiPickupScannerTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = MiPickupScannerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		B0A8B4F70D52D25123DE107A /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		B90D4A781FC779A2B2F8EE77 /* VisionEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VisionEngineTests.swift; sourceTree = "<group>"; };
+		BBC232E51DE747B7074843CF /* CameraService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraService.swift; sourceTree = "<group>"; };
+		BED86FEEB25A67ED22A9EF30 /* UITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UITests.swift; sourceTree = "<group>"; };
+		C2A499CAEA9519907E89721D /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		CCD1442B88088B50A3396A2A /* HistoryStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryStore.swift; sourceTree = "<group>"; };
+		DE01A0ABD1AC6CBDEBDB18E7 /* HapticsService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HapticsService.swift; sourceTree = "<group>"; };
+		F8C3F87FA3273723B4399225 /* pile.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = pile.jpg; sourceTree = "<group>"; };
+		FC438DCB2E61903F9535D932 /* RecognitionEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecognitionEngine.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		0AA591546260167A50616666 = {
+			isa = PBXGroup;
+			children = (
+				78CA8B1DC9068897E1853902 /* MiPickupScanner */,
+				D8693CA951E171B9BDAAF9F0 /* MiPickupScannerTests */,
+				6CFFD545EBB9D8800281F625 /* MiPickupScannerUITests */,
+				1576A5041A85C347EC453C90 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		0F1E3EC860EB3A2B4441D712 /* DesignSystem */ = {
+			isa = PBXGroup;
+			children = (
+				B0A8B4F70D52D25123DE107A /* Theme.swift */,
+			);
+			path = DesignSystem;
+			sourceTree = "<group>";
+		};
+		1554AD5BB8F07888AC7BFA3C /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				BBC232E51DE747B7074843CF /* CameraService.swift */,
+				DE01A0ABD1AC6CBDEBDB18E7 /* HapticsService.swift */,
+				CCD1442B88088B50A3396A2A /* HistoryStore.swift */,
+				FC438DCB2E61903F9535D932 /* RecognitionEngine.swift */,
+				1FD611679FBEE3E6B7FAB3DF /* SettingsStore.swift */,
+				49E126654D44E739AD336D79 /* SpeechService.swift */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+		1576A5041A85C347EC453C90 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				26BC7594BB0D6137CF47D1B2 /* MiPickupScanner.app */,
+				AE8E996C49F82501CFB1BE89 /* MiPickupScannerTests.xctest */,
+				12932814BA4E14AD1A7F6F6C /* MiPickupScannerUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		183D0686FAE2B7464B6F44AA /* Scan */ = {
+			isa = PBXGroup;
+			children = (
+				56EEC29FD1249F166C017F5A /* ScanView.swift */,
+				1B44B8832B7283E4838CBB08 /* ScanViewModel.swift */,
+			);
+			path = Scan;
+			sourceTree = "<group>";
+		};
+		32A475EB4C302FE2CF6B43A8 /* Core */ = {
+			isa = PBXGroup;
+			children = (
+				7D876C25B6A860A5DA537E1A /* Constants.swift */,
+				6B16FE9652600517F8BE614E /* Matcher.swift */,
+				6C3A657EF1E849F63FDEEF59 /* SpeechParser.swift */,
+			);
+			path = Core;
+			sourceTree = "<group>";
+		};
+		6CFFD545EBB9D8800281F625 /* MiPickupScannerUITests */ = {
+			isa = PBXGroup;
+			children = (
+				BED86FEEB25A67ED22A9EF30 /* UITests.swift */,
+			);
+			path = MiPickupScannerUITests;
+			sourceTree = "<group>";
+		};
+		78CA8B1DC9068897E1853902 /* MiPickupScanner */ = {
+			isa = PBXGroup;
+			children = (
+				C2A499CAEA9519907E89721D /* Assets.xcassets */,
+				E840C4D6D43BBB9AEB766756 /* App */,
+				32A475EB4C302FE2CF6B43A8 /* Core */,
+				0F1E3EC860EB3A2B4441D712 /* DesignSystem */,
+				C8CA46F9605DB3C2B8E48FDB /* History */,
+				183D0686FAE2B7464B6F44AA /* Scan */,
+				1554AD5BB8F07888AC7BFA3C /* Services */,
+				F74928E23FB18F5B35626D1D /* Settings */,
+			);
+			path = MiPickupScanner;
+			sourceTree = "<group>";
+		};
+		C8CA46F9605DB3C2B8E48FDB /* History */ = {
+			isa = PBXGroup;
+			children = (
+				6F3D206AABF7C3592DD90C17 /* HistoryView.swift */,
+			);
+			path = History;
+			sourceTree = "<group>";
+		};
+		D8693CA951E171B9BDAAF9F0 /* MiPickupScannerTests */ = {
+			isa = PBXGroup;
+			children = (
+				452838E163734A86510DCF88 /* EngineFactoryTests.swift */,
+				6F4EB69AE6C6A2144B2EBD10 /* MatcherTests.swift */,
+				01C6CD238B249EC13B29F22F /* SpeechParserTests.swift */,
+				B90D4A781FC779A2B2F8EE77 /* VisionEngineTests.swift */,
+				ECD9C7F2A761C8FE8D68FBBF /* Resources */,
+			);
+			path = MiPickupScannerTests;
+			sourceTree = "<group>";
+		};
+		E840C4D6D43BBB9AEB766756 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				907078BAAC3A514ABF7147C1 /* MiPickupScannerApp.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		ECD9C7F2A761C8FE8D68FBBF /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				F8C3F87FA3273723B4399225 /* pile.jpg */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		F74928E23FB18F5B35626D1D /* Settings */ = {
+			isa = PBXGroup;
+			children = (
+				4A836DED78ADC61D3E66AC58 /* SettingsView.swift */,
+			);
+			path = Settings;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		10EC2CAC8E54202073B1E709 /* MiPickupScannerUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 3B7CC3DBED5B1A6B88718A8D /* Build configuration list for PBXNativeTarget "MiPickupScannerUITests" */;
+			buildPhases = (
+				0C9270862165CE078DED7E18 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				951248D9AA210584508360CB /* PBXTargetDependency */,
+			);
+			name = MiPickupScannerUITests;
+			packageProductDependencies = (
+			);
+			productName = MiPickupScannerUITests;
+			productReference = 12932814BA4E14AD1A7F6F6C /* MiPickupScannerUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		97ABE0E792512019568C7A65 /* MiPickupScannerTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 8BBB5F24BDD25EBB833C5F52 /* Build configuration list for PBXNativeTarget "MiPickupScannerTests" */;
+			buildPhases = (
+				83243FB32253F0AC2C55BADA /* Sources */,
+				417F5661A16E316427A13DEA /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				180B44785ABD4FF989BE40F9 /* PBXTargetDependency */,
+			);
+			name = MiPickupScannerTests;
+			packageProductDependencies = (
+			);
+			productName = MiPickupScannerTests;
+			productReference = AE8E996C49F82501CFB1BE89 /* MiPickupScannerTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		F4152D1C9E8C4682D52BE021 /* MiPickupScanner */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AF27F052CC4F03D51505AFBA /* Build configuration list for PBXNativeTarget "MiPickupScanner" */;
+			buildPhases = (
+				39BD5A7BC1648C61BC41E019 /* Sources */,
+				A17FAE3D8C934455344D9F6F /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = MiPickupScanner;
+			packageProductDependencies = (
+			);
+			productName = MiPickupScanner;
+			productReference = 26BC7594BB0D6137CF47D1B2 /* MiPickupScanner.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		3789746F18F21B5A643C0D9C /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 2700;
+				TargetAttributes = {
+					10EC2CAC8E54202073B1E709 = {
+						DevelopmentTeam = YC9UFHH73D;
+						ProvisioningStyle = Automatic;
+						TestTargetID = F4152D1C9E8C4682D52BE021;
+					};
+					97ABE0E792512019568C7A65 = {
+						DevelopmentTeam = YC9UFHH73D;
+						ProvisioningStyle = Automatic;
+					};
+					F4152D1C9E8C4682D52BE021 = {
+						DevelopmentTeam = YC9UFHH73D;
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = 9D8A1D3CB16501EB2488DA05 /* Build configuration list for PBXProject "MiPickupScanner" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 0AA591546260167A50616666;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 1576A5041A85C347EC453C90 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				F4152D1C9E8C4682D52BE021 /* MiPickupScanner */,
+				97ABE0E792512019568C7A65 /* MiPickupScannerTests */,
+				10EC2CAC8E54202073B1E709 /* MiPickupScannerUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		417F5661A16E316427A13DEA /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CDCE7BE817D4FD620F2F62A9 /* pile.jpg in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A17FAE3D8C934455344D9F6F /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7FB4BC4D9A0B7A498C0F8A20 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		0C9270862165CE078DED7E18 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				8148CFEB972EEEFF85A3F624 /* UITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		39BD5A7BC1648C61BC41E019 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4CC5824EAFC56416AFAFC466 /* CameraService.swift in Sources */,
+				F7F37F9A837B1DECD48BAD57 /* Constants.swift in Sources */,
+				3159F5A21EB4489AD043CD53 /* HapticsService.swift in Sources */,
+				F79A41B05C639F98F7B1C05D /* HistoryStore.swift in Sources */,
+				EABFF7B7009477673E5D4211 /* HistoryView.swift in Sources */,
+				5100BB23B07C61E1060505A4 /* Matcher.swift in Sources */,
+				80293C671D096390316EA686 /* MiPickupScannerApp.swift in Sources */,
+				0772DF39519AA7FD2D80B573 /* RecognitionEngine.swift in Sources */,
+				D5A8854854140D84FE9C43E8 /* ScanView.swift in Sources */,
+				5214A96101F68231B89BF626 /* ScanViewModel.swift in Sources */,
+				347EB084B32D25C511342CB8 /* SettingsStore.swift in Sources */,
+				6E1B12385A6049C444260AA7 /* SettingsView.swift in Sources */,
+				FCED919E9394BF8BB94FB2FD /* SpeechParser.swift in Sources */,
+				F6B1AD3E2CE8120825EFB7C6 /* SpeechService.swift in Sources */,
+				98D10504CF7C1046EC67C411 /* Theme.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		83243FB32253F0AC2C55BADA /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B9D814BE6A1ED1C6907EEC61 /* EngineFactoryTests.swift in Sources */,
+				50B547AD2544743D6158FB4A /* MatcherTests.swift in Sources */,
+				9A0BD71BB049AF9EBCDB72CB /* SpeechParserTests.swift in Sources */,
+				6AD53A31C87634456B5EE761 /* VisionEngineTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		180B44785ABD4FF989BE40F9 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = F4152D1C9E8C4682D52BE021 /* MiPickupScanner */;
+			targetProxy = EC4D8CE2B5C15B8B3911F496 /* PBXContainerItemProxy */;
+		};
+		951248D9AA210584508360CB /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = F4152D1C9E8C4682D52BE021 /* MiPickupScanner */;
+			targetProxy = 45294B4672AAAF2ABEDD6187 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		1702A3E976DDB62A71B92D0A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.drax.MiPickupScannerUITests;
+				PRODUCT_NAME = MiPickupScannerUITests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = MiPickupScanner;
+			};
+			name = Debug;
+		};
+		4427CE6B3CE84DD8606104EE /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.drax.MiPickupScannerUITests;
+				PRODUCT_NAME = MiPickupScannerUITests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = MiPickupScanner;
+			};
+			name = Release;
+		};
+		444FC55AA65C5B28DB9A64ED /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = YC9UFHH73D;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.10;
+			};
+			name = Release;
+		};
+		6FCEE258A9F77EE671E33A04 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.drax.MiPickupScannerTests;
+				PRODUCT_NAME = MiPickupScannerTests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/MiPickupScanner.app/MiPickupScanner";
+			};
+			name = Debug;
+		};
+		7AF7804036D9CBB25236EC76 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = YC9UFHH73D;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.10;
+			};
+			name = Debug;
+		};
+		B2B04E86D4968A410688DC93 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_KEY_CFBundleDisplayName = "找快递";
+				INFOPLIST_KEY_NSCameraUsageDescription = "扫描快递包裹上的取件码";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "语音输入取件码";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "把命中照片存进相册";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "把你说的取件码转换成文字";
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "ord.pickup-scanner";
+				PRODUCT_MODULE_NAME = MiPickupScanner;
+				PRODUCT_NAME = MiPickupScanner;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		BE4230412C9C4D3B0F6D08D6 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_KEY_CFBundleDisplayName = "找快递";
+				INFOPLIST_KEY_NSCameraUsageDescription = "扫描快递包裹上的取件码";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "语音输入取件码";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "把命中照片存进相册";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "把你说的取件码转换成文字";
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "ord.pickup-scanner";
+				PRODUCT_MODULE_NAME = MiPickupScanner;
+				PRODUCT_NAME = MiPickupScanner;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		F96DED37CFB4329AABC922A9 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.drax.MiPickupScannerTests;
+				PRODUCT_NAME = MiPickupScannerTests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/MiPickupScanner.app/MiPickupScanner";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		3B7CC3DBED5B1A6B88718A8D /* Build configuration list for PBXNativeTarget "MiPickupScannerUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				1702A3E976DDB62A71B92D0A /* Debug */,
+				4427CE6B3CE84DD8606104EE /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		8BBB5F24BDD25EBB833C5F52 /* Build configuration list for PBXNativeTarget "MiPickupScannerTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				6FCEE258A9F77EE671E33A04 /* Debug */,
+				F96DED37CFB4329AABC922A9 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		9D8A1D3CB16501EB2488DA05 /* Build configuration list for PBXProject "MiPickupScanner" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7AF7804036D9CBB25236EC76 /* Debug */,
+				444FC55AA65C5B28DB9A64ED /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		AF27F052CC4F03D51505AFBA /* Build configuration list for PBXNativeTarget "MiPickupScanner" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B2B04E86D4968A410688DC93 /* Debug */,
+				BE4230412C9C4D3B0F6D08D6 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 3789746F18F21B5A643C0D9C /* Project object */;
+}

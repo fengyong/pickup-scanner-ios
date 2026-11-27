@@ -1,0 +1,31 @@
+# macOS
+.DS_Store
+
+# Xcode
+build/
+DerivedData/
+*.derivedData/
+.derivedData/
+xcuserdata/
+*.xcuserstate
+*.xcodeproj/xcuserdata/
+*.xcodeproj/project.xcworkspace/xcuserdata/
+*.xcodeproj/project.xcworkspace/xcshareddata/IDEWorkspaceChecks.plist
+*.xcodeproj/project.xcworkspace/xcschemes/
+# 注：*.xcodeproj/xcshareddata/ 不忽略——里面的 xcschemes/ 是共享 scheme，
+# 缺了它别人 clone 后 xcodebuild -scheme 会找不到方案。
+
+# Swift Package Manager
+.build/
+.swiftpm/
+Packages/
+
+# Logs
+*.log
+
+# Signing
+*.mobileprovision
+*.p12
+
+# 本机编译产物（swiftc 直编的二进制，不入库）
+icon/render-icon
