@@ -4,7 +4,7 @@ import SwiftUI
 struct ScanView: View {
     @EnvironmentObject var app: AppModel
     @State private var showSettings = false
-    @State private var showManualInput = false
+    @State private var showCodeSheet = false
 
     var body: some View {
         ZStack {
@@ -20,7 +20,7 @@ struct ScanView: View {
                     .transition(.opacity)
             }
             if let alert = app.scan.alert {
-                HitOverlay(alert: alert)
+                HitOverlay(alert: alert, image: app.scan.hitImage, paused: !app.scan.isScanning)
                     .transition(.scale(scale: 0.92).combined(with: .opacity))
             }
         }
@@ -29,13 +29,9 @@ struct ScanView: View {
         .sheet(isPresented: $showSettings) {
             SettingsView(settings: app.settings)
         }
-        .sheet(isPresented: $showManualInput) {
-            ManualInputSheet { code in
-                if app.scan.applyTarget(code) {
-                    app.scan.startScan()
-                }
-            }
-            .presentationDetents([.height(280)])
+        .sheet(isPresented: $showCodeSheet) {
+            CodeSheet()
+                .presentationDetents([.height(340)])
         }
     }
 
@@ -87,7 +83,16 @@ struct ScanView: View {
 
     private var topBar: some View {
         HStack(spacing: 10) {
-            TargetCapsule(code: app.settings.target)
+            // 目标胶囊可点：第一次用最自然的动作就是「点那个未设置提示」，
+            // 点它直接进取件码面板（之前是纯展示，一个交互死胡同）
+            Button {
+                HapticsService.tick()
+                showCodeSheet = true
+            } label: {
+                TargetCapsule(code: app.settings.target, pendingCount: app.settings.pending.count)
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("target-capsule")
             Spacer(minLength: 0)
             Menu {
                 ForEach(SettingsStore.intervalOptions, id: \.self) { sec in
@@ -139,6 +144,9 @@ struct ScanView: View {
     private var bottomPanel: some View {
         VStack(spacing: 14) {
             statusRow
+            if !app.settings.pending.isEmpty {
+                queueRow
+            }
             if !app.scan.allCodes.isEmpty {
                 codeChips
             }
@@ -146,6 +154,55 @@ struct ScanView: View {
         }
         .padding(.horizontal, 16)
         .padding(.bottom, 10)
+    }
+
+    /// 待找队列：排在当前目标后面的码。点任意一个 = 插队先找它（旧目标回队头）。
+    private var queueRow: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                HStack(spacing: 4) {
+                    Image(systemName: "arrow.down.to.line.compact")
+                    Text("待找")
+                }
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.white.opacity(0.5))
+                .padding(.horizontal, 10)
+                .padding(.vertical, 7)
+                .background(Capsule().fill(Color.white.opacity(0.08)))
+
+                ForEach(Array(app.settings.pending.enumerated()), id: \.element) { index, code in
+                    Button {
+                        HapticsService.tick()
+                        _ = app.scan.applyTarget(code)
+                    } label: {
+                        HStack(spacing: 5) {
+                            if index == 0 {
+                                Text("下一个")
+                                    .font(.caption2.weight(.bold))
+                                    .foregroundStyle(Theme.accent)
+                            }
+                            Text(code)
+                                .font(Theme.codeFont(15))
+                                .monospacedDigit()
+                                .foregroundStyle(.white)
+                        }
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 7)
+                        .background(
+                            Capsule().fill(Color.white.opacity(0.12))
+                        )
+                        .overlay(
+                            Capsule().strokeBorder(
+                                index == 0 ? Theme.accent.opacity(0.6) : .white.opacity(0.16),
+                                lineWidth: 1
+                            )
+                        )
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal, 2)
+        }
     }
 
     private var statusRow: some View {
@@ -223,7 +280,7 @@ struct ScanView: View {
     private var controlsRow: some View {
         HStack(spacing: 0) {
             GlassCircleButton(systemName: "keyboard.fill", size: 52, tint: .white.opacity(0.9)) {
-                showManualInput = true
+                showCodeSheet = true
             }
             .accessibilityIdentifier("manual-input-button")
             Spacer()
@@ -264,9 +321,10 @@ struct ScanView: View {
 
 // MARK: - 组件
 
-/// 目标码胶囊：像个登机牌。
+/// 目标码胶囊：像个登机牌。后面还排着待找的码时带一个 +N 徽标。
 struct TargetCapsule: View {
     let code: String
+    var pendingCount: Int = 0
 
     var body: some View {
         GlassChip {
@@ -285,9 +343,19 @@ struct TargetCapsule: View {
                         .foregroundStyle(.white)
                         .tracking(2)
                 }
+                if pendingCount > 0 {
+                    Text("+\(pendingCount)")
+                        .font(.caption2.weight(.bold))
+                        .monospacedDigit()
+                        .foregroundStyle(Theme.accent)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(Capsule().fill(Theme.accent.opacity(0.18)))
+                }
             }
         }
         .animation(.spring(response: 0.35, dampingFraction: 0.8), value: code)
+        .animation(.easeInOut(duration: 0.15), value: pendingCount)
     }
 }
 
@@ -422,9 +490,12 @@ struct ListeningOverlay: View {
     }
 }
 
-/// 命中横幅：大码 + 匹配等级 + 存图确认。
+/// 命中横幅：大码 + 匹配等级 + 命中照片（画了码框）+ 存图确认。
 struct HitOverlay: View {
     let alert: HitAlert
+    var image: UIImage?
+    /// 自动暂停后横幅会一直挂着（扫描停了），提示语换成暂停语义
+    var paused: Bool
 
     private var isShape: Bool { alert.tier == "shape" }
 
@@ -457,10 +528,28 @@ struct HitOverlay: View {
                         .monospacedDigit()
                         .foregroundStyle(.white)
                         .tracking(6)
+                    if let image {
+                        // 命中照片已经画了码框：低头看一眼就知道码在哪张面单上
+                        Image(uiImage: image)
+                            .resizable()
+                            .scaledToFill()
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 150)
+                            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                                    .strokeBorder(.white.opacity(0.15), lineWidth: 0.5)
+                            )
+                            .padding(.top, 6)
+                    }
                     if isShape {
                         Text("读出的是 \(alert.hitCode)，请确认标签")
                             .font(.footnote.weight(.medium))
                             .foregroundStyle(Theme.warning)
+                    } else if paused {
+                        Text("已自动暂停 · 照片已存入相册")
+                            .font(.footnote.weight(.medium))
+                            .foregroundStyle(.white.opacity(0.55))
                     } else {
                         Text("照片已存入相册")
                             .font(.footnote.weight(.medium))
@@ -468,7 +557,7 @@ struct HitOverlay: View {
                     }
                 }
             }
-            .padding(.vertical, 34)
+            .padding(.vertical, 28)
             .padding(.horizontal, 30)
             .background(
                 // 深色实底 + 一层轻材质：保证浅色背景下（或浅色模式）卡片依旧可读，
@@ -504,15 +593,21 @@ struct HitOverlay: View {
     }
 }
 
-/// 手动输入兜底。
-struct ManualInputSheet: View {
-    var onSubmit: (String) -> Void
+/// 取件码面板：手动输入兜底 + 待找队列管理。
+/// 没目标时主按钮是「开始扫描」；已有目标时多一个「加入队列」（一次取多个件）。
+struct CodeSheet: View {
+    @EnvironmentObject var app: AppModel
     @Environment(\.dismiss) private var dismiss
     @State private var code = ""
 
+    private var isValid: Bool { code.count == 4 }
+
     var body: some View {
         NavigationStack {
-            VStack(spacing: 18) {
+            VStack(spacing: 16) {
+                if !app.settings.target.isEmpty || !app.settings.pending.isEmpty {
+                    queueStatusArea
+                }
                 Text("输入 4 位取件码")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
@@ -527,26 +622,103 @@ struct ManualInputSheet: View {
                     .onChange(of: code) { _, v in
                         code = String(v.filter(\.isNumber).prefix(4))
                     }
-                Button {
-                    onSubmit(code)
-                    dismiss()
-                } label: {
-                    Text("开始扫描")
-                        .font(.headline)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 14)
+                HStack(spacing: 10) {
+                    if !app.settings.target.isEmpty, isValid {
+                        Button {
+                            HapticsService.tick()
+                            _ = app.settings.addToPending(code)
+                            dismiss()
+                        } label: {
+                            Text("加入队列")
+                                .font(.headline)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 14)
+                        }
+                        .buttonStyle(.bordered)
+                        .tint(Theme.accent)
+                    }
+                    Button {
+                        HapticsService.tick()
+                        if app.scan.applyTarget(code) {
+                            app.scan.startScan()
+                        }
+                        dismiss()
+                    } label: {
+                        Text("开始扫描")
+                            .font(.headline)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 14)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(Theme.accent)
+                    .disabled(!isValid)
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(Theme.accent)
-                .disabled(code.count != 4)
                 Spacer(minLength: 0)
             }
             .padding(20)
-            .navigationTitle("手动输入")
+            .navigationTitle("取件码")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("取消") { dismiss() }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    if !app.settings.target.isEmpty {
+                        Button("清空", role: .destructive) {
+                            app.scan.clearTarget()
+                            dismiss()
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// 当前目标 + 待找队列。队列里的码可以在这里删掉。
+    private var queueStatusArea: some View {
+        VStack(spacing: 8) {
+            if !app.settings.target.isEmpty {
+                HStack(spacing: 10) {
+                    Text("当前")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                    Text(app.settings.target)
+                        .font(Theme.codeFont(22))
+                        .monospacedDigit()
+                        .foregroundStyle(.primary)
+                        .tracking(2)
+                    Spacer()
+                }
+                .padding(12)
+                .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            }
+            if !app.settings.pending.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        Text("待找")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                        ForEach(app.settings.pending, id: \.self) { p in
+                            HStack(spacing: 6) {
+                                Text(p)
+                                    .font(Theme.codeFont(17))
+                                    .monospacedDigit()
+                                Button {
+                                    HapticsService.tick()
+                                    app.settings.removeFromPending(p)
+                                } label: {
+                                    Image(systemName: "xmark.circle.fill")
+                                        .font(.body)
+                                        .foregroundStyle(.secondary)
+                                }
+                                .buttonStyle(.plain)
+                            }
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 7)
+                            .background(Color(.secondarySystemBackground), in: Capsule())
+                        }
+                    }
+                    .padding(.horizontal, 2)
                 }
             }
         }

@@ -387,9 +387,23 @@ enum ImageTool {
 
     /// 切块放大（带 12% 重叠），供 Vision 引擎用。
     static func tiles(_ image: CGImage, rows: Int, cols: Int, scale: CGFloat) -> [CGImage] {
+        tilesWithMeta(image, rows: rows, cols: cols, scale: scale).map(\.image)
+    }
+
+    /// 切块的元数据：除了图本身，还有它在**原图**（左上原点像素坐标）里的裁剪位置和尺寸。
+    /// 供包围盒换算：块内坐标 → 原图坐标。
+    struct TileInfo {
+        let image: CGImage
+        let x: Int
+        let y: Int
+        let width: Int
+        let height: Int
+    }
+
+    static func tilesWithMeta(_ image: CGImage, rows: Int, cols: Int, scale: CGFloat) -> [TileInfo] {
         let w = image.width, h = image.height
         let tileW = w / cols, tileH = h / rows
-        var out: [CGImage] = []
+        var out: [TileInfo] = []
         for r in 0..<rows {
             for c in 0..<cols {
                 let ovW = tileW / 8, ovH = tileH / 8
@@ -397,9 +411,9 @@ enum ImageTool {
                 let tw = min(tileW + ovW * 2, w - x), th = min(tileH + ovH * 2, h - y)
                 guard let crop = image.cropping(to: CGRect(x: x, y: y, width: tw, height: th)) else { continue }
                 if let scaled = scaleImage(crop, scale: scale) {
-                    out.append(scaled)
+                    out.append(TileInfo(image: scaled, x: x, y: y, width: tw, height: th))
                 } else {
-                    out.append(crop)
+                    out.append(TileInfo(image: crop, x: x, y: y, width: tw, height: th))
                 }
             }
         }

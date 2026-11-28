@@ -21,7 +21,8 @@ final class VisionEngineTests: XCTestCase {
         }
 
         let engine = VisionRecognitionEngine()
-        let codes = try await engine.recognizeCodes(in: cg)
+        let candidates = try await engine.recognizeCodes(in: cg)
+        let codes = candidates.map(\.code)
         let found = groundTruth.filter { codes.contains($0) }
         let missed = groundTruth.filter { !codes.contains($0) }
         print("[VisionEngineTests] 抽出 \(codes.count) 个码: \(codes.joined(separator: ","))")
@@ -40,5 +41,25 @@ final class VisionEngineTests: XCTestCase {
         )
         // 一个码都没抽出来是「链路整个断了」，跟「差一点」是两回事，要单独报
         XCTAssertGreaterThan(codes.count, 0, "一个码都没抽出来，识别链路可能整体失效")
+
+        // 包围盒：本机引擎必须能定位到码（命中照片画框靠它）。
+        // 盒子要落在图内、面积不为零。
+        for c in candidates {
+            guard let box = c.box else {
+                XCTFail("本机引擎的候选码 \(c.code) 没有包围盒")
+                continue
+            }
+            XCTAssertTrue(box.width > 0 && box.height > 0, "\(c.code) 的包围盒面积为零")
+            XCTAssertTrue(
+                box.minX >= -0.01 && box.minY >= -0.01
+                    && box.maxX <= 1.01 && box.maxY <= 1.01,
+                "\(c.code) 的包围盒越界: \(box)"
+            )
+        }
+        // 至少一个真值码有框，防止「全部静默退化成无框」
+        XCTAssertTrue(
+            candidates.contains { $0.box != nil },
+            "没有任何候选带包围盒，坐标链路可能整体失效"
+        )
     }
 }

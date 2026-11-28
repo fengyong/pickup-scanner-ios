@@ -30,6 +30,11 @@ final class ScanViewModel: ObservableObject {
     /// 界面靠它高亮对应的 chip。
     @Published var hitCode = ""
     @Published var alert: HitAlert?
+    /// 命中照片（画了码框的那张），跟着横幅一起展示。清横幅时一起清。
+    @Published var hitImage: UIImage?
+    /// 当前目标是否已经命中过（自动暂停后的状态）。
+    /// 换目标时不把已找到的码塞回队列，全靠它把关。
+    private(set) var activeTargetFound = false
     /// 本次扫描累计看到的码（新的在前）
     @Published var allCodes: [String] = []
     @Published var lastError: String?
@@ -84,9 +89,16 @@ final class ScanViewModel: ObservableObject {
     // MARK: - 目标码
 
     /// 设置目标码。换目标 = 换了一个包裹，横幅/投票/累计状态必须一起归零。
+    /// 被顶下来的旧目标如果还没找到，塞回待找队列队头——码不丢；
+    /// 已经找到过的（自动暂停后换目标）不回队列。
     @discardableResult
     func applyTarget(_ code: String) -> Bool {
+        let old = settings.target
         guard settings.applyTarget(code) else { return false }
+        if !old.isEmpty, old != settings.target, !activeTargetFound {
+            settings.prependToPending(old)
+        }
+        activeTargetFound = false
         vote.reset()
         clearHitState()
         if isScanning {
@@ -103,6 +115,7 @@ final class ScanViewModel: ObservableObject {
     func clearTarget() {
         settings.clearTarget()
         stopScan()
+        activeTargetFound = false
         clearHitState()
         allCodes = []
         vote.reset()
@@ -114,6 +127,7 @@ final class ScanViewModel: ObservableObject {
     private func clearHitState() {
         alert = nil
         hitCode = ""
+        hitImage = nil
         voteCount = 0
         voteRatio = 0
         voteThreshold = VoteConfig.threshold
@@ -148,6 +162,7 @@ final class ScanViewModel: ObservableObject {
         allCodes = []
         statusText = "扫描中…"
         clearHitState()
+        activeTargetFound = false
         vote.reset()
         // 冷却归零：重新开始扫描是一次新的用户意图
         lastHitAt = nil
@@ -216,12 +231,13 @@ final class ScanViewModel: ObservableObject {
             // 彩色帧只留给命中存相册（用户靠颜色认包裹）；
             // 识别走灰度预处理：长边 1600 + 去色——取件码只需要明暗对比，
             // 灰度后内存 1/3、切块更快、云端上传更小。
+            // 两者尺寸一致（同一个 downscale），识别出的包围盒直接映射回彩色图。
             let cgImage = ImageTool.downscale(raw, longEdge: 1600)
             let ocrImage = ImageTool.grayscale(cgImage)
-            let codes = try await currentEngine().recognizeCodes(in: ocrImage)
+            let candidates = try await currentEngine().recognizeCodes(in: ocrImage)
             guard token == loopToken, frameTarget == settings.target else { return }
             failStreak = 0
-            applyFrame(codes: codes, image: cgImage)
+            applyFrame(candidates: candidates, image: cgImage)
         } catch {
             failStreak += 1
             // 停止 / 换轮 / 换码之后回来的失败帧不该改新一轮的界面
@@ -235,11 +251,12 @@ final class ScanViewModel: ObservableObject {
 
     // MARK: - 单帧结果
 
-    private func applyFrame(codes: [String], image: CGImage) {
+    private func applyFrame(candidates: [CodeCandidate], image: CGImage) {
         // 用户点了停止，可能还有一帧正在飞。这帧回来时不该再改任何界面状态：
         // 否则「已停止」会被盖成「看到 N 个码」，还会弹出一个不震动不播报的命中横幅。
         guard isScanning else { return }
 
+        let codes = candidates.map(\.code)
         let found = Matcher.findInFrame(settings.target, codes: codes)
         let voteState = vote.pushWithTransition(found)
         let triggered = voteState.triggered
@@ -303,13 +320,19 @@ final class ScanViewModel: ObservableObject {
         let cooled = lastHitAt.map { Date().timeIntervalSince($0) > Self.hitCooldown } ?? true
         if justCrossed, cooled, isScanning {
             lastHitAt = Date()
-            onHit(found: found, image: image)
+            // 命中码的包围盒：画在存档照片上，拿件时一眼定位
+            let hitBox = candidates.first { $0.code == found.code }?.box
+            onHit(found: found, image: image, box: hitBox)
         }
     }
 
     // MARK: - 命中
 
-    private func onHit(found: FrameMatch, image: CGImage) {
+    /// 命中三通道反馈 + **自动暂停** + 队列推进。
+    ///
+    /// 自动暂停的语义（用户拍板）：响铃 = 这一件可以拿了，扫描别再空转；
+    /// 用户拿到包裹后点取景键继续——队列里还有码就自动接着找下一个。
+    private func onHit(found: FrameMatch, image: CGImage, box: CGRect?) {
         let code = settings.target
         alert = HitAlert(
             code: code,
@@ -320,19 +343,49 @@ final class ScanViewModel: ObservableObject {
 
         HapticsService.hit()
 
+        let next = settings.pending.first
         if settings.voiceEnabled {
-            speech.speak("找到了，取件码 " + code.map { String($0) }.joined(separator: " "))
+            var msg = "找到了，取件码 " + spokenDigits(code)
+            if let next {
+                msg += "。下一个，" + spokenDigits(next)
+            } else {
+                msg += "。都找完了"
+            }
+            speech.speak(msg)
         }
 
-        persistShot(image: image, code: code, tier: found.tier.rawValue)
+        // 先停扫描再推进队列：stopScan 会写「已停止」，下面立刻盖成更有用的提示。
+        // 队列推进走 settings 层（不动横幅/投票状态），命中横幅和照片保持挂着。
+        stopScan()
+        lastHitAt = nil
+        if let next = settings.popPending(), settings.applyTarget(next) {
+            statusText = "已自动暂停，拿到 \(code) 后点取景键接着找 \(next)"
+        } else {
+            activeTargetFound = true
+            statusText = "已自动暂停，都找完了"
+        }
+
+        persistShot(image: image, code: code, tier: found.tier.rawValue, box: box)
     }
 
-    private func persistShot(image: CGImage, code: String, tier: String) {
-        let ui = UIImage(cgImage: image)
-        let rec = history.push(code: code, tier: tier, image: ui)
+    /// 命中照片存档 + 相册。没有坐标时（云端引擎）全帧 OCR 兜底定位一次，
+    /// 定位到了就画框；定位不到就存原图，不能因为画框失败丢掉存档。
+    private func persistShot(image: CGImage, code: String, tier: String, box: CGRect?) {
         Task {
-            await saveToAlbum(image: ui, record: rec)
+            var finalBox = box
+            if finalBox == nil {
+                finalBox = await VisionRecognitionEngine.locateCode(code, in: image)
+            }
+            let annotated = HitPhotoAnnotator.annotate(image: image, box: finalBox, code: code)
+            hitImage = annotated
+            let rec = history.push(code: code, tier: tier, image: annotated)
+            await saveToAlbum(image: annotated, record: rec)
         }
+    }
+
+    /// 逐位读法播报："2790" → "2 7 9 0"
+    private func spokenDigits(_ code: String) -> String {
+        code.map { String($0) }.joined(separator: " ")
     }
 
     /// 命中照片存相册。权限被拒时不能静默失败。
@@ -429,8 +482,20 @@ final class ScanViewModel: ObservableObject {
             speak("已清空，请说新的取件码")
         case .query:
             if !cmd.code.isEmpty {
+                // 多件口令「我要查询2790和6742」：第一个当目标，其余排进待找队列
+                var queued: [String] = []
+                if cmd.codes.count > 1 {
+                    for c in cmd.codes.dropFirst() where settings.addToPending(c) {
+                        queued.append(c)
+                    }
+                }
                 if applyTarget(cmd.code) {
-                    speak("好的，正在找 " + cmd.code.map { String($0) }.joined(separator: " "))
+                    if queued.isEmpty {
+                        speak("好的，正在找 " + spokenDigits(cmd.code))
+                    } else {
+                        speak("好的，先找 " + spokenDigits(cmd.code)
+                              + "，再找 " + queued.map(spokenDigits).joined(separator: "，"))
+                    }
                     startScan()
                 } else {
                     speak("取件码应该是四位数字")
@@ -438,6 +503,26 @@ final class ScanViewModel: ObservableObject {
             } else {
                 statusText = "没听懂取件码，试试说「我要查询2790」"
                 speak("没听清取件码")
+            }
+        case .add:
+            if cmd.code.isEmpty {
+                statusText = "没听懂取件码，试试说「加一个6742」"
+                speak("没听清取件码")
+            } else if settings.target.isEmpty {
+                // 还没有目标码时，「加一个6742」就是直接设目标开始找
+                if applyTarget(cmd.code) {
+                    speak("好的，正在找 " + spokenDigits(cmd.code))
+                    startScan()
+                } else {
+                    speak("取件码应该是四位数字")
+                }
+            } else if settings.addToPending(cmd.code) {
+                speak("好的，找完 " + spokenDigits(settings.target)
+                      + " 再找 " + spokenDigits(cmd.code))
+                statusText = "已排队 \(cmd.code)，找完 \(settings.target) 自动接着找"
+            } else {
+                speak("这个码已经在找了")
+                statusText = "\(cmd.code) 已经在目标或队列里"
             }
         case .unknown:
             statusText = "没听懂取件码，试试说「我要查询2790」"

@@ -76,14 +76,22 @@ enum SpeechParser {
     static let resetWords = ["重新", "重来", "再来", "重置", "换一个", "清空", "错了"]
     /// 查询词。**只收多字的**：单字「找」「查」在驿站广播、背景音里出现概率极高。
     static let queryWords = ["查询", "查找", "查一下", "查下", "找一下", "找下", "看看", "帮我找", "我要查", "我要找"]
+    /// 加码词：往待找队列里追加一个码（「加一个6742」「还要找6742」）。
+    /// 同样只收多字词，且排在查询词之后判断——「我要查询2790再加一个6742」按查询处理。
+    static let addWords = ["再加一个", "加一个", "加个", "再加", "还要找", "还要查", "也找一个", "也找"]
     /// 广播称呼语。第二/第三人称的称呼几乎只可能来自驿站广播或旁人说话。
     /// 这道守卫**只拒不放**，方向上永远是漏判，符合「宁可漏判绝不误报」。
     static let broadcastAddress = ["您", "各位", "顾客", "客户", "大家", "请到", "前来"]
 
     /// 找出句子里第一个查询词的位置（没有则 -1）。
     static func findQueryAt(_ text: String) -> Int {
+        findWordAt(text, words: queryWords)
+    }
+
+    /// 找出一组词里最早出现的位置（没有则 -1）。
+    static func findWordAt(_ text: String, words: [String]) -> Int {
         var at = -1
-        for w in queryWords {
+        for w in words {
             if let r = text.range(of: w) {
                 let idx = text.distance(from: text.startIndex, to: r.lowerBound)
                 if at == -1 || idx < at { at = idx }
@@ -184,10 +192,39 @@ enum SpeechParser {
         return str.contains("十") || str.contains("百")
     }
 
+    /// 收集一段话里**所有** 4 位取件码（阿拉伯 + 中文逐位/十百读法），按出现顺序去重。
+    /// 多件口令「我要查询2790和6742」靠它一次拿全；上限 6 个防刷屏。
+    /// - Parameter after: 只认这个位置**之后**的码；-1 表示全文。
+    ///   已经有目标码时必须传查询词位置——回退会把句子里跟指令无关的数字当成码。
+    static func extractAllCodes(_ text: String?, after: Int = -1) -> [String] {
+        guard let text, !text.isEmpty else { return [] }
+        var cands: [(value: String, index: Int)] = []
+        for m in numberMatches(text, pattern: "[0-9]+") where m.value.count == 4 {
+            cands.append(m)
+        }
+        for m in numberMatches(text, pattern: "[零〇一幺二两俩三四五六七八九十百千万亿]+") {
+            // 单个「一」「下」这类不算（来自「查一下」）
+            guard m.value.count >= 2 else { continue }
+            let num = chineseToArabic(m.value)
+            guard num.count == 4, chineseCodeOk(m.value, num) else { continue }
+            cands.append((value: num, index: m.index))
+        }
+        var seen = Set<String>()
+        return Array(
+            cands
+                .sorted { $0.index < $1.index }
+                .filter { after < 0 || $0.index > after }
+                .filter { seen.insert($0.value).inserted }
+                .prefix(6)
+                .map(\.value)
+        )
+    }
+
     // MARK: - 指令分类
 
     enum Action: String {
         case query
+        case add
         case stop
         case reset
         case unknown
@@ -196,7 +233,17 @@ enum SpeechParser {
     struct Command: Equatable {
         var action: Action
         var code: String
+        /// 一句话里抽到的**全部** 4 位码（多件口令时 >1 个，第一个是目标，其余进队列）。
+        /// 宽松码（3~6 位）不会出现在这里——宽松码只用于给 code 一个更准的报错提示。
+        var codes: [String]
         var raw: String
+
+        init(action: Action, code: String, codes: [String] = [], raw: String) {
+            self.action = action
+            self.code = code
+            self.codes = codes
+            self.raw = raw
+        }
     }
 
     /// 解析一句话，判断用户想干什么。
@@ -211,6 +258,11 @@ enum SpeechParser {
         // 否定句不算停止指令：「不要停」「别停」「不用停了」「不要退出」
         let negatedStop = (try? NSRegularExpression(
             pattern: "(?:不要|别|勿|不用|先别|不能|没必要)\\s*(?:再|继续)?\\s*(?:停|停止|停下|退出|结束)"
+        ))?.firstMatch(in: t, range: NSRange(location: 0, length: (t as NSString).length)) != nil
+
+        // 否定句不算加码指令：「别再找了」「不要再加了」「不用查了」
+        let negatedAdd = (try? NSRegularExpression(
+            pattern: "(?:不要|别|勿|不用|先别|不能|没必要)\\s*(?:再|继续)?\\s*(?:加|找|查)"
         ))?.firstMatch(in: t, range: NSRange(location: 0, length: (t as NSString).length)) != nil
 
         // 查询词的位置：用来决定「优先取它后面的那个 4 位数字」
@@ -239,6 +291,7 @@ enum SpeechParser {
 
         // 有查询词 → 查询。
         // 「不要停，我要查询 6742」属于这一类：既不能停，也不能丢掉 6742。
+        // 多件口令「我要查询2790和6742」：codes 拿全，第一个是目标、其余进队列。
         if queryAt != -1 {
             if code.isEmpty {
                 // 已经有目标码时，光有查询词不够：查询词之后必须真的跟着一个码。
@@ -248,7 +301,31 @@ enum SpeechParser {
             }
             res.action = .query
             res.code = code
+            var list = extractAllCodes(t, after: queryAt)
+            if list.isEmpty, !hasTarget {
+                // 和 extractCode 同一条回退规则：查询词之后没有码时，非严格模式回退全文
+                list = extractAllCodes(t)
+            }
+            // 只收 4 位精确码；code 还可能是 3~6 位的宽松码（只用于更准的报错提示），
+            // 那种不能混进 codes——宽松码从来不该被排进队列。
+            res.codes = list
             return res
+        }
+
+        // 加码词 → 追加到待找队列。
+        // 排在查询之后：查询词和加码词同时出现时按查询处理。
+        // 已有目标码时加码词后面必须真的跟着一个码（与查询的 A3 闸门同口径）。
+        if !negatedAdd {
+            let addAt = findWordAt(t, words: addWords)
+            if addAt != -1 {
+                let addCode = extractCode(t, preferAfter: addAt, strictAfter: hasTarget)
+                if addCode.isEmpty, hasTarget {
+                    return res
+                }
+                res.action = .add
+                res.code = addCode
+                return res
+            }
         }
 
         for w in resetWords where t.contains(w) {
@@ -260,6 +337,7 @@ enum SpeechParser {
         if !code.isEmpty, !hasTarget {
             res.action = .query
             res.code = code
+            res.codes = extractAllCodes(t)
         }
         return res
     }

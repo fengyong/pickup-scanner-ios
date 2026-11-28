@@ -29,3 +29,6 @@ Packages/
 
 # 本机编译产物（swiftc 直编的二进制，不入库）
 icon/render-icon
+
+# 图标渲染预览产物（源是 render-icon-v2.swift，预览不入库）
+icon/v2/

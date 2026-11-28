@@ -120,3 +120,94 @@ final class SpeechParserTests: XCTestCase {
         XCTAssertEqual(SpeechParser.extractCode("两千七"), "", "「两千七」有歧义，宁可拒绝")
     }
 }
+
+// MARK: 多件口令 + 加码指令（2026-11-28 扩展）
+
+final class SpeechParserMultiTests: XCTestCase {
+
+    // MARK: 一句话多个码
+
+    func testMultiCodeQuery() {
+        let cmd = SpeechParser.parseCommand("我要查询2790和6742")
+        XCTAssertEqual(cmd.action, .query)
+        XCTAssertEqual(cmd.code, "2790")
+        XCTAssertEqual(cmd.codes, ["2790", "6742"], "一句话里的多个码要全部拿到")
+    }
+
+    func testMultiCodeChineseReading() {
+        let cmd = SpeechParser.parseCommand("我要查询二七九零和六七四二")
+        XCTAssertEqual(cmd.action, .query)
+        XCTAssertEqual(cmd.codes, ["2790", "6742"], "中文逐位读法也能拿全")
+    }
+
+    func testMultiCodeWithTargetStillStrict() {
+        // 已有目标码时：只认查询词之后的码，「编号 6666 我要查询 2790 和 6742」
+        // 里 6666 是广播内容，不能混进队列
+        let cmd = SpeechParser.parseCommand("编号 6666 我要查询 2790 和 6742", hasTarget: true)
+        XCTAssertEqual(cmd.action, .query)
+        XCTAssertEqual(cmd.codes, ["2790", "6742"])
+    }
+
+    func testSingleCodeQueryStillWorks() {
+        let cmd = SpeechParser.parseCommand("我要查询 2790", hasTarget: true)
+        XCTAssertEqual(cmd.codes, ["2790"], "单个码时 codes 就是它自己")
+    }
+
+    func testLooseCodeDoesNotEnterCodes() {
+        // 3 位宽松码只用于 code 字段的报错提示，不进多码列表
+        let cmd = SpeechParser.parseCommand("我要查询123")
+        XCTAssertEqual(cmd.code, "123")
+        XCTAssertTrue(cmd.codes.isEmpty)
+    }
+
+    // MARK: 加码指令
+
+    func testAddCommand() {
+        XCTAssertEqual(SpeechParser.parseCommand("加一个6742", hasTarget: true).action, .add)
+        XCTAssertEqual(SpeechParser.parseCommand("加一个6742", hasTarget: true).code, "6742")
+        XCTAssertEqual(SpeechParser.parseCommand("再加一个6742", hasTarget: true).action, .add)
+        XCTAssertEqual(SpeechParser.parseCommand("还要找6742", hasTarget: true).action, .add)
+        XCTAssertEqual(SpeechParser.parseCommand("还要找6742", hasTarget: true).code, "6742")
+    }
+
+    func testAddWithoutTargetTreatedSeparately() {
+        // 没有目标码时加码词照样返回 .add，由上层决定「直接设目标」
+        let cmd = SpeechParser.parseCommand("加一个6742")
+        XCTAssertEqual(cmd.action, .add)
+        XCTAssertEqual(cmd.code, "6742")
+    }
+
+    func testAddWordWithoutCodeGuard() {
+        // 已有目标码时，加码词后面必须真的跟着一个码（与查询的 A3 闸门同口径）
+        XCTAssertEqual(SpeechParser.parseCommand("再帮我加一个", hasTarget: true).action, .unknown)
+        XCTAssertEqual(SpeechParser.parseCommand("还要找一下", hasTarget: true).code, "")
+    }
+
+    func testNegatedAddNotMisread() {
+        // 「别再找了」「不要再加了」「不用查了」不是加码指令
+        XCTAssertEqual(SpeechParser.parseCommand("别再找了", hasTarget: true).action, .unknown)
+        XCTAssertEqual(SpeechParser.parseCommand("不要再加了", hasTarget: true).action, .unknown)
+        XCTAssertEqual(SpeechParser.parseCommand("不用查了，2790 不是我的", hasTarget: true).action, .unknown)
+    }
+
+    func testBroadcastGuardBlocksAdd() {
+        // 广播称呼语守卫同样要拦住加码词
+        XCTAssertEqual(
+            SpeechParser.parseCommand("请您加一个6666", hasTarget: true).action,
+            .unknown,
+            "带称呼语的句子不能改队列"
+        )
+    }
+
+    func testQueryBeatsAdd() {
+        // 查询词和加码词同时出现时，查询优先
+        let cmd = SpeechParser.parseCommand("我要查询2790，等下再加一个6742", hasTarget: true)
+        XCTAssertEqual(cmd.action, .query)
+        XCTAssertEqual(cmd.code, "2790")
+    }
+
+    func testAddDoesNotShadowStop() {
+        // 停止词优先于加码词（和停止词优先于查询词同一原则）
+        XCTAssertEqual(SpeechParser.parseCommand("别找了，退出").action, .stop)
+    }
+}

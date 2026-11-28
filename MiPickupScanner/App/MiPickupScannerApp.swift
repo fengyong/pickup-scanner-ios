@@ -45,6 +45,9 @@ final class AppModel: ObservableObject {
         }
     }
 
+    /// 当前选中的 Tab（0=扫描 1=记录）。历史记录「找这个」后自动跳回扫描页。
+    @Published var selectedTab = 0
+
     /// 把子对象的状态变化转发给 AppModel。
     ///
     /// SwiftUI 只订阅被声明为 @EnvironmentObject / @ObservedObject / @StateObject
@@ -108,15 +111,17 @@ struct RootView: View {
     @EnvironmentObject var app: AppModel
 
     var body: some View {
-        TabView {
+        TabView(selection: $app.selectedTab) {
             ScanView()
                 .tabItem {
                     Label("扫描", systemImage: "viewfinder")
                 }
+                .tag(0)
             HistoryView()
                 .tabItem {
                     Label("记录", systemImage: "clock.arrow.circlepath")
                 }
+                .tag(1)
         }
         .tint(Theme.accent)
     }

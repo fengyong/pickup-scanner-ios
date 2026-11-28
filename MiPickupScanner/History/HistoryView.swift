@@ -64,6 +64,19 @@ struct HistoryView: View {
                     row(record)
                 }
                 .buttonStyle(.plain)
+                // 再找一次：历史码直接变目标开扫（换目标会自动插队，旧目标不丢）
+                .swipeActions(edge: .leading, allowsFullSwipe: true) {
+                    Button {
+                        HapticsService.tick()
+                        if app.scan.applyTarget(record.code) {
+                            app.scan.startScan()
+                            app.selectedTab = 0
+                        }
+                    } label: {
+                        Label("找这个", systemImage: "viewfinder")
+                    }
+                    .tint(Theme.accent)
+                }
                 .swipeActions(edge: .trailing) {
                     Button("删除", role: .destructive) {
                         app.history.delete(record)

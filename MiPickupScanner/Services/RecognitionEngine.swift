@@ -1,11 +1,17 @@
 import Foundation
 import Vision
 
+/// 一个识别出的候选码 + 它在原图上的包围盒（归一化、左上原点；云端引擎没有坐标时为 nil）。
+struct CodeCandidate {
+    let code: String
+    let box: CGRect?
+}
+
 /// 识别引擎抽象：从一帧图片里找出所有 4 位取件码候选。
 protocol RecognitionEngine {
     var displayName: String { get }
     /// 返回这一帧看到的所有候选码（含形近形态如 279O），已过 Matcher.extractCodes。
-    func recognizeCodes(in image: CGImage) async throws -> [String]
+    func recognizeCodes(in image: CGImage) async throws -> [CodeCandidate]
 }
 
 enum RecognitionError: LocalizedError {
@@ -35,30 +41,35 @@ enum RecognitionError: LocalizedError {
 struct VisionRecognitionEngine: RecognitionEngine {
     let displayName = "本机识别"
 
-    func recognizeCodes(in image: CGImage) async throws -> [String] {
+    func recognizeCodes(in image: CGImage) async throws -> [CodeCandidate] {
         // 保险：任何调用方传进来的图先做识别预处理（长边 1600 + 灰度），
         // 全分辨率彩色帧切块放大会把内存和耗时炸上天；取件码只需要明暗对比。
         let base = ImageTool.preprocessForOCR(image)
+        let baseW = CGFloat(base.width), baseH = CGFloat(base.height)
         // 多尺度并集：整帧（大标签）+ 2×2 / 3×3 / 4×4 切块放大（小标签、歪标签）。
         // 实测（真实快递堆照片，9 个真值码）：单路 5~8/9，多尺度并集 8~9/9。
-        var pieces: [CGImage] = [base]
-        pieces += ImageTool.tiles(base, rows: 2, cols: 2, scale: 2)
-        pieces += ImageTool.tiles(base, rows: 3, cols: 3, scale: 2.5)
-        pieces += ImageTool.tiles(base, rows: 4, cols: 4, scale: 2)
+        var pieces: [ImageTool.TileInfo] = [
+            ImageTool.TileInfo(image: base, x: 0, y: 0, width: base.width, height: base.height),
+        ]
+        pieces += ImageTool.tilesWithMeta(base, rows: 2, cols: 2, scale: 2)
+        pieces += ImageTool.tilesWithMeta(base, rows: 3, cols: 3, scale: 2.5)
+        pieces += ImageTool.tilesWithMeta(base, rows: 4, cols: 4, scale: 2)
 
         // VNImageRequestHandler.perform 是**阻塞**调用，不能放进 Swift
         // 协作线程池（TaskGroup）——并发阻塞任务会把线程池占满，表现为
         // QoS 倒置死等；也不能在调用方线程上直接跑 concurrentPerform——
         // ScanViewModel 从主 Actor await 进来，会把 UI 冻住整整一轮识别。
         // 两段式：整体丢到 GCD 后台队列，块内再用 concurrentPerform 并行。
-        let lines: [String] = await withCheckedContinuation { cont in
+        let lines: [(text: String, box: CGRect, tile: Int)] = await withCheckedContinuation { cont in
             DispatchQueue.global(qos: .userInitiated).async {
                 let lock = NSLock()
-                var all: [String] = []
+                var all: [(text: String, box: CGRect, tile: Int)] = []
                 DispatchQueue.concurrentPerform(iterations: pieces.count) { i in
-                    let read = Self.readText(from: pieces[i])
+                    let read = Self.readObservations(from: pieces[i].image)
                     lock.lock()
-                    all.append(contentsOf: read)
+                    for r in read {
+                        all.append((r.text, r.box, i))
+                    }
                     lock.unlock()
                 }
                 cont.resume(returning: all)
@@ -69,12 +80,21 @@ struct VisionRecognitionEngine: RecognitionEngine {
         // 抽码规则 0 会把「分隔符连成一串的长号码」整段抹掉，而行与行之间
         // 本来毫无关系——拼起来后上一行结尾的 2790 会和下一行开头的 56731
         // 被 \n（规则 0 的合法分隔符）连成 9 位「号码」一起抹掉，真码被误伤。
+        // 命中画框需要坐标：码的包围盒取「首次抽到它的那一行」的盒子，从块内
+        // 坐标换算回原图（换算只用块的裁剪位置和尺寸，块内放大倍数在分子分母
+        // 上抵消，不需要记录 scale）。
         var seen = Set<String>()
-        var out: [String] = []
+        var out: [CodeCandidate] = []
         for line in lines {
-            for code in Matcher.extractCodes(line) where !seen.contains(code) {
+            for code in Matcher.extractCodes(line.text) where !seen.contains(code) {
                 seen.insert(code)
-                out.append(code)
+                let tile = pieces[line.tile]
+                // Vision 的 boundingBox 归一化、左下原点 → 原图归一化、左上原点
+                let nx = (CGFloat(tile.x) + line.box.minX * CGFloat(tile.width)) / baseW
+                let nyTop = (CGFloat(tile.y) + (1 - line.box.maxY) * CGFloat(tile.height)) / baseH
+                let nw = line.box.width * CGFloat(tile.width) / baseW
+                let nh = line.box.height * CGFloat(tile.height) / baseH
+                out.append(CodeCandidate(code: code, box: CGRect(x: nx, y: nyTop, width: nw, height: nh)))
             }
         }
         return out
@@ -83,6 +103,12 @@ struct VisionRecognitionEngine: RecognitionEngine {
     /// 单图 OCR。usesLanguageCorrection 必须关：取件码是数字串，
     /// 「纠错」会把 5673 改成常见词，正好毁掉取件码。
     static func readText(from image: CGImage) -> [String] {
+        readObservations(from: image).map(\.text)
+    }
+
+    /// 单图 OCR，带每个文本行的包围盒。
+    /// 返回的 box 归一化于**这张图**、左下原点（Vision 原始口径），由调用方换算。
+    static func readObservations(from image: CGImage) -> [(text: String, box: CGRect)] {
         let req = VNRecognizeTextRequest()
         req.recognitionLevel = .accurate
         req.usesLanguageCorrection = false
@@ -96,7 +122,37 @@ struct VisionRecognitionEngine: RecognitionEngine {
         } catch {
             return []
         }
-        return (req.results ?? []).compactMap { $0.topCandidates(1).first?.string }
+        return (req.results ?? []).compactMap { result in
+            guard let top = result.topCandidates(1).first else { return nil }
+            return (top.string, result.boundingBox)
+        }
+    }
+
+    /// 在一张（彩色）图上定位某个码的包围盒。云端引擎没有坐标，命中存图时
+    /// 用它兜底：全帧 OCR 一次，找到抽出的码和目标一致的行就返回其包围盒
+    /// （归一化、左上原点，可直接交给 HitPhotoAnnotator）。找不到返回 nil。
+    static func locateCode(_ code: String, in image: CGImage) async -> CGRect? {
+        let gray = ImageTool.grayscale(ImageTool.downscale(image, longEdge: 1600))
+        return await withCheckedContinuation { cont in
+            DispatchQueue.global(qos: .userInitiated).async {
+                let targetFolded = Matcher.foldToDigits(code)
+                var hit: CGRect?
+                for o in Self.readObservations(from: gray) {
+                    let codes = Matcher.extractCodes(o.text)
+                    let matched = codes.contains { c in
+                        c == code || (!targetFolded.isEmpty && Matcher.foldToDigits(c) == targetFolded)
+                    }
+                    if matched {
+                        hit = CGRect(
+                            x: o.box.minX, y: 1 - o.box.maxY,
+                            width: o.box.width, height: o.box.height
+                        )
+                        break
+                    }
+                }
+                cont.resume(returning: hit)
+            }
+        }
     }
 }
 
@@ -127,7 +183,7 @@ struct CloudRecognitionEngine: RecognitionEngine {
         "如果一个都没有看到，只输出 NONE。",
     ].joined()
 
-    func recognizeCodes(in image: CGImage) async throws -> [String] {
+    func recognizeCodes(in image: CGImage) async throws -> [CodeCandidate] {
         let cfg = config
         guard !cfg.apiKey.isEmpty else {
             throw RecognitionError.notConfigured("云端识别还没配置 API Key，请到设置里填")
@@ -194,7 +250,8 @@ struct CloudRecognitionEngine: RecognitionEngine {
             throw RecognitionError.upstream("模型返回错误: " + Self.redact(String(String(describing: err).prefix(300))))
         }
         let content = Self.normalizeContent(obj)
-        return Matcher.extractCodes(content)
+        // 云端模型只回文字，没有坐标；命中照片画框走 locateCode 全帧兜底。
+        return Matcher.extractCodes(content).map { CodeCandidate(code: $0, box: nil) }
     }
 
     /// content 可能是字符串，也可能是 [{type:'text',text:'2790'}] 数组。
