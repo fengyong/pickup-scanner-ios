@@ -50,6 +50,9 @@ final class ScanViewModel: ObservableObject {
 
     private var vote = VoteCounter()
     private var loopToken = 0
+    /// 命中横幅的「代」：每次清横幅 +1。persistShot 的异步定位回来时靠它判断
+    /// 这张照片还该不该挂到横幅上。
+    private var hitGeneration = 0
     private var busy = false
     private var lastHitAt: Date?
     private var failStreak = 0
@@ -125,6 +128,7 @@ final class ScanViewModel: ObservableObject {
     /// 命中相关界面状态的清零补丁。
     /// 换目标码 / 重新开始扫描 / 清空目标，三处都必须一起清。
     private func clearHitState() {
+        hitGeneration += 1
         alert = nil
         hitCode = ""
         hitImage = nil
@@ -145,7 +149,7 @@ final class ScanViewModel: ObservableObject {
 
     func startScan() {
         let target = settings.target
-        guard target.filter(\.isNumber).count == 4 else {
+        guard target.filter({ $0.isASCII && $0.isNumber }).count == 4 else {
             statusText = "先说或输入 4 位取件码"
             return
         }
@@ -371,15 +375,21 @@ final class ScanViewModel: ObservableObject {
     /// 命中照片存档 + 相册。没有坐标时（云端引擎）全帧 OCR 兜底定位一次，
     /// 定位到了就画框；定位不到就存原图，不能因为画框失败丢掉存档。
     private func persistShot(image: CGImage, code: String, tier: String, box: CGRect?) {
+        // 定位要 await 一轮全帧 OCR，期间用户可能已经继续找下一件（横幅被清）。
+        // 记下这一代，回来的照片只在这一代还没变时才挂到横幅上，
+        // 否则上一件的照片会挂到下一件的横幅里。
+        let generation = hitGeneration
         Task {
             var finalBox = box
             if finalBox == nil {
                 finalBox = await VisionRecognitionEngine.locateCode(code, in: image)
             }
             let annotated = HitPhotoAnnotator.annotate(image: image, box: finalBox, code: code)
-            hitImage = annotated
-            let rec = history.push(code: code, tier: tier, image: annotated)
-            await saveToAlbum(image: annotated, record: rec)
+            if generation == hitGeneration {
+                hitImage = annotated
+            }
+            _ = history.push(code: code, tier: tier, image: annotated)
+            await saveToAlbum(image: annotated)
         }
     }
 
@@ -389,7 +399,7 @@ final class ScanViewModel: ObservableObject {
     }
 
     /// 命中照片存相册。权限被拒时不能静默失败。
-    private func saveToAlbum(image: UIImage, record: HitRecord) async {
+    private func saveToAlbum(image: UIImage) async {
         let status = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
         guard status == .authorized || status == .limited else {
             // 把原因说清楚，而不是静默失败

@@ -35,9 +35,10 @@ enum RecognitionError: LocalizedError {
 /// Apple Vision 多尺度切块识别。
 ///
 /// 实测（fixtures/pile.jpg 真实快递堆，9 个真值码）：
-///   整帧一次 5/9；单路切块 6~8/9；多尺度并集桌面 macOS 9/9、iOS 模拟器 8/9
-///   （模拟器漏掉的 4547 是全图最小最歪的标签）。误报由「完全一致才命中
-///   + 多帧投票」过滤，漏报方向可接受（用户换角度重扫）。
+///   整帧一次 5/9；单路切块 6~8/9；多尺度并集桌面 macOS 8/9、iOS 模拟器 7/9
+///   （都漏掉 4547 这张全图最小最歪的标签；模拟器还漏 6963）。
+///   误报靠「完全一致才命中 + 多帧投票」过滤——注意本机引擎的误读是**确定性**的，
+///   投票只能过滤随机抖动，漏报方向可接受（用户换角度重扫）。
 struct VisionRecognitionEngine: RecognitionEngine {
     let displayName = "本机识别"
 
@@ -47,7 +48,7 @@ struct VisionRecognitionEngine: RecognitionEngine {
         let base = ImageTool.preprocessForOCR(image)
         let baseW = CGFloat(base.width), baseH = CGFloat(base.height)
         // 多尺度并集：整帧（大标签）+ 2×2 / 3×3 / 4×4 切块放大（小标签、歪标签）。
-        // 实测（真实快递堆照片，9 个真值码）：单路 5~8/9，多尺度并集 8~9/9。
+        // 实测（真实快递堆照片，9 个真值码）：单路 5~8/9，多尺度并集 7~8/9。
         var pieces: [ImageTool.TileInfo] = [
             ImageTool.TileInfo(image: base, x: 0, y: 0, width: base.width, height: base.height),
         ]
@@ -100,14 +101,10 @@ struct VisionRecognitionEngine: RecognitionEngine {
         return out
     }
 
-    /// 单图 OCR。usesLanguageCorrection 必须关：取件码是数字串，
-    /// 「纠错」会把 5673 改成常见词，正好毁掉取件码。
-    static func readText(from image: CGImage) -> [String] {
-        readObservations(from: image).map(\.text)
-    }
-
     /// 单图 OCR，带每个文本行的包围盒。
     /// 返回的 box 归一化于**这张图**、左下原点（Vision 原始口径），由调用方换算。
+    /// usesLanguageCorrection 必须关：取件码是数字串，
+    /// 「纠错」会把 5673 改成常见词，正好毁掉取件码。
     static func readObservations(from image: CGImage) -> [(text: String, box: CGRect)] {
         let req = VNRecognizeTextRequest()
         req.recognitionLevel = .accurate

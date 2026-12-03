@@ -19,7 +19,10 @@ final class CameraService: NSObject, ObservableObject {
     /// 保护 latestBuffer / runningPublished / stoppingByUs 这几个跨线程状态
     private let stateLock = NSLock()
     private var latestBuffer: CVPixelBuffer?
-    private var videoOutput: AVCaptureVideoDataOutput?
+    /// 相机每到一帧就 +1。grabFrame 用它判断「这一帧有没有被取过」——
+    /// 没有新帧时必须返回 nil，否则相机停帧时扫描循环会把同一张图反复投给投票闸门。
+    private var frameSeq: UInt64 = 0
+    private var consumedSeq: UInt64 = 0
     /// 会话是否已配置过（输入输出都加好了）。只在 sessionQueue 上读写。
     private var configured = false
     /// 是我们自己调用 stop() 停的会话：这种停止是正常路径，不该报「相机停止」
@@ -163,7 +166,6 @@ final class CameraService: NSObject, ObservableObject {
         output.setSampleBufferDelegate(self, queue: videoQueue)
         if session.canAddOutput(output) {
             session.addOutput(output)
-            videoOutput = output
         }
         session.commitConfiguration()
         configured = true
@@ -202,21 +204,27 @@ final class CameraService: NSObject, ObservableObject {
     func stop() {
         sessionQueue.async { [weak self] in
             guard let self else { return }
+            // 只有会话真的在跑才会收到 didStopRunning 通知；没在跑时置位，
+            // 这面旗子就永远等不到复位，下一次**非预期**停止会被当成正常路径吞掉。
+            let wasRunning = self.session.isRunning
             self.stateLock.lock()
-            self.stoppingByUs = true
+            self.stoppingByUs = wasRunning
             self.stateLock.unlock()
-            if self.session.isRunning {
+            if wasRunning {
                 self.session.stopRunning()
             }
             self.publishRunning(false)
         }
     }
 
-    /// 取出最新一帧（不消费）。没有新帧时返回 nil。
+    /// 取出最新一帧。**同一帧只会被取走一次**：相机停帧时返回 nil，
+    /// 扫描循环就不会把同一张图连续投给投票闸门（确定性引擎下那等于闸门失效）。
     func grabFrame() -> CVPixelBuffer? {
         stateLock.lock()
         defer { stateLock.unlock() }
-        return latestBuffer
+        guard let buffer = latestBuffer, frameSeq != consumedSeq else { return nil }
+        consumedSeq = frameSeq
+        return buffer
     }
 
     // MARK: - 中断
@@ -270,6 +278,7 @@ extension CameraService: AVCaptureVideoDataOutputSampleBufferDelegate {
         guard let buffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
         stateLock.lock()
         latestBuffer = buffer
+        frameSeq &+= 1
         let stale = !runningPublished
         stateLock.unlock()
 
@@ -340,8 +349,7 @@ enum ImageTool {
 
     /// 去色：8bpp 灰度。灰度图后续的缩放/切块会保持灰度（见 makeLike）。
     static func grayscale(_ image: CGImage) -> CGImage {
-        guard let ctx = makeContext(width: image.width, height: image.height, like: image),
-              let graySpace = CGColorSpace(name: CGColorSpace.genericGrayGamma2_2)
+        guard let graySpace = CGColorSpace(name: CGColorSpace.genericGrayGamma2_2)
                 ?? Optional(CGColorSpaceCreateDeviceGray()),
               let grayCtx = CGContext(
                 data: nil, width: image.width, height: image.height,
@@ -349,7 +357,6 @@ enum ImageTool {
                 space: graySpace, bitmapInfo: CGImageAlphaInfo.none.rawValue
               )
         else { return image }
-        _ = ctx
         grayCtx.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
         return grayCtx.makeImage() ?? image
     }
@@ -383,11 +390,6 @@ enum ImageTool {
         ctx.interpolationQuality = .high
         ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
         return ctx.makeImage() ?? image
-    }
-
-    /// 切块放大（带 12% 重叠），供 Vision 引擎用。
-    static func tiles(_ image: CGImage, rows: Int, cols: Int, scale: CGFloat) -> [CGImage] {
-        tilesWithMeta(image, rows: rows, cols: cols, scale: scale).map(\.image)
     }
 
     /// 切块的元数据：除了图本身，还有它在**原图**（左上原点像素坐标）里的裁剪位置和尺寸。

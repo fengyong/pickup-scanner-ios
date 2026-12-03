@@ -23,8 +23,7 @@ enum HitPhotoAnnotator {
         let green = UIColor(red: 0.05, green: 0.72, blue: 0.34, alpha: 1)
         let renderer = UIGraphicsImageRenderer(size: CGSize(width: w, height: h), format: format)
 
-        return renderer.image { ctx in
-            let c = ctx.cgContext
+        return renderer.image { _ in
             ui.draw(in: CGRect(x: 0, y: 0, width: w, height: h))
 
             // 双层描边：白底 + 绿框，深浅任何底色上都看得清
@@ -67,7 +66,6 @@ enum HitPhotoAnnotator {
                 in: labelRect.insetBy(dx: fontSize * 0.35, dy: fontSize * 0.2),
                 withAttributes: attrs
             )
-            _ = c
         }
     }
 }

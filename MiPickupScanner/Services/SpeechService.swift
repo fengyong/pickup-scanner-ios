@@ -13,13 +13,35 @@ final class SpeechService: NSObject, ObservableObject {
 
     private let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "zh_CN"))
     private var audioEngine = AVAudioEngine()
-    private var request: SFSpeechAudioBufferRecognitionRequest?
+    /// 音频渲染线程会 append，主线程会置 nil / endAudio：用锁保护，
+    /// tap 闭包只碰这个信箱，不碰 @MainActor 的 self。
+    private let requestBox = RequestBox()
     private var task: SFSpeechRecognitionTask?
     private var sessionToken = 0
     private let synthesizer = AVSpeechSynthesizer()
 
-    var isAvailable: Bool {
-        recognizer?.isAvailable ?? false
+    /// 识别请求的跨线程信箱。
+    private final class RequestBox: @unchecked Sendable {
+        private let lock = NSLock()
+        private var request: SFSpeechAudioBufferRecognitionRequest?
+
+        func set(_ r: SFSpeechAudioBufferRecognitionRequest?) {
+            lock.lock()
+            request = r
+            lock.unlock()
+        }
+
+        func append(_ buffer: AVAudioPCMBuffer) {
+            lock.lock()
+            request?.append(buffer)
+            lock.unlock()
+        }
+
+        func endAudio() {
+            lock.lock()
+            request?.endAudio()
+            lock.unlock()
+        }
     }
 
     /// 申请语音识别 + 麦克风权限
@@ -54,16 +76,14 @@ final class SpeechService: NSObject, ObservableObject {
 
         let req = SFSpeechAudioBufferRecognitionRequest()
         req.shouldReportPartialResults = true
-        if recognizer?.supportsOnDeviceRecognition == true {
-            req.requiresOnDeviceRecognition = false
-        }
-        request = req
+        requestBox.set(req)
 
         let input = audioEngine.inputNode
         let format = input.outputFormat(forBus: 0)
         input.removeTap(onBus: 0)
-        input.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buffer, _ in
-            self?.request?.append(buffer)
+        let box = requestBox
+        input.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, _ in
+            box.append(buffer)
         }
 
         audioEngine.prepare()
@@ -105,13 +125,16 @@ final class SpeechService: NSObject, ObservableObject {
             return
         }
         let partial = heardText
-        request?.endAudio()
+        requestBox.endAudio()
         audioEngine.stop()
         audioEngine.inputNode.removeTap(onBus: 0)
         // 等 isFinal 回调送达最终文本；给一个短兜底，防止结果永远不来
         let token = sessionToken
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { [weak self] in
             guard let self, token == self.sessionToken, self.isListening else { return }
+            // 兜底自己收尾：先把 token 作废，task.cancel() 之后迟到的错误回调
+            // 就不会再触发第二次 onFinal（否则刚执行完的指令会被「识别失败」盖掉）。
+            self.sessionToken += 1
             self.finishSession()
             onFinal(self.heardText.isEmpty ? partial : self.heardText, nil)
         }
@@ -121,9 +144,7 @@ final class SpeechService: NSObject, ObservableObject {
     func cancel() {
         sessionToken += 1
         if isListening {
-            request?.endAudio()
-            audioEngine.stop()
-            audioEngine.inputNode.removeTap(onBus: 0)
+            requestBox.endAudio()
         }
         finishSession()
     }
@@ -131,17 +152,18 @@ final class SpeechService: NSObject, ObservableObject {
     private func finishSession() {
         task?.cancel()
         task = nil
-        request = nil
+        requestBox.set(nil)
+        // 麦克风必须无条件收掉：识别任务自己结束（出错 / 停顿触发 isFinal）时
+        // isListening 已经是 false，调用方那几层守卫会早退，引擎和 tap 就一直挂着。
+        audioEngine.stop()
+        audioEngine.inputNode.removeTap(onBus: 0)
         isListening = false
     }
 
     // MARK: - 播报
 
-    func speak(_ text: String, completion: (() -> Void)? = nil) {
-        guard !text.isEmpty else {
-            completion?()
-            return
-        }
+    func speak(_ text: String) {
+        guard !text.isEmpty else { return }
         synthesizer.stopSpeaking(at: .immediate)
         let utter = AVSpeechUtterance(string: text)
         utter.voice = AVSpeechSynthesisVoice(language: "zh-CN")
@@ -151,9 +173,6 @@ final class SpeechService: NSObject, ObservableObject {
             try? AVAudioSession.sharedInstance().setActive(true)
         }
         synthesizer.speak(utter)
-        // AVSpeechSynthesizer 没有逐句完成回调的可靠保证，播报是尽力而为的旁路，
-        // completion 主要给「播报完再做别的」的调用方一个出口。
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { completion?() }
     }
 
     func stopSpeaking() {

@@ -21,6 +21,13 @@ final class SettingsQueueTests: XCTestCase {
         XCTAssertNil(SettingsStore.validate("279"), "不足 4 位")
         XCTAssertNil(SettingsStore.validate("27901"), "超过 4 位")
         XCTAssertNil(SettingsStore.validate("0000"), "0000 是合理的拒答")
+        // 只认 ASCII 数字：Character.isNumber 会放行这些，而 Matcher.normalizeCode 只认 ASCII，
+        // 放进来就是一个永远匹配不上的目标码（漏判）
+        XCTAssertNil(SettingsStore.validate("１２３４"), "全角数字不是取件码")
+        XCTAssertNil(SettingsStore.validate("٢٧٩٠"), "阿拉伯-印度数字不是取件码")
+        XCTAssertNil(SettingsStore.validate("²²²²"), "上标数字不是取件码")
+        XCTAssertNil(SettingsStore.validate("279０"), "混进全角数字只剩 3 位")
+        XCTAssertEqual(SettingsStore.validate("2790１"), "2790", "非 ASCII 数字被清掉，剩下的 4 位仍然合法")
     }
 
     func testAddAndPopOrder() {

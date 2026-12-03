@@ -80,7 +80,10 @@ final class SettingsStore: ObservableObject {
     /// 校验并规范化取件码：4 位数字、拒绝 0000。
     /// 合法时返回清洗后的码，非法返回 nil。
     static func validate(_ raw: String) -> String? {
-        let clean = raw.filter(\.isNumber)
+        // 只认 ASCII 数字：Character.isNumber 会放行全角「１２３４」、上标「²²²²」、
+        // 阿拉伯-印度数字「٢٧٩٠」，而 Matcher.normalizeCode 只认 ASCII ——
+        // 放进来就是一个永远匹配不上的目标码（漏判），还会把非 ASCII 存进 UserDefaults。
+        let clean = raw.filter { $0.isASCII && $0.isNumber }
         guard clean.count == 4 else { return nil }
         // 「零零零零」会被中文数字解析成 0000，这是个合理的拒答
         guard clean != "0000" else { return nil }

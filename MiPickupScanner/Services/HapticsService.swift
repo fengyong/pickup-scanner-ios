@@ -16,8 +16,4 @@ enum HapticsService {
     static func tick() {
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
     }
-
-    static func warning() {
-        UINotificationFeedbackGenerator().notificationOccurred(.warning)
-    }
 }

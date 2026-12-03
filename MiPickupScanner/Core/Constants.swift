@@ -1,5 +1,3 @@
-import Foundation
-
 /// 多帧投票门槛。和原版 miniprogram/utils/constants.js 保持同一份定义。
 enum VoteConfig {
     /// 滑动窗口大小：只看最近 N 帧

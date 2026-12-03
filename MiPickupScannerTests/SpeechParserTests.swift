@@ -210,4 +210,13 @@ final class SpeechParserMultiTests: XCTestCase {
         // 停止词优先于加码词（和停止词优先于查询词同一原则）
         XCTAssertEqual(SpeechParser.parseCommand("别找了，退出").action, .stop)
     }
+
+    func testResetBeatsAdd() {
+        // 清空词优先于加码词：加码词是本版新增的，原版没有它，
+        // 排在后面会把一次清空变成「加码 / 设目标」——方向上是误报
+        XCTAssertEqual(SpeechParser.parseCommand("货架不要再来还要查", hasTarget: true).action, .reset)
+        XCTAssertEqual(SpeechParser.parseCommand("重新来一个，加一个6742", hasTarget: true).action, .reset)
+        // 只有加码词时照旧是加码
+        XCTAssertEqual(SpeechParser.parseCommand("加一个6742", hasTarget: true).action, .add)
+    }
 }

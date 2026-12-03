@@ -312,6 +312,15 @@ enum SpeechParser {
             return res
         }
 
+        // 清空词 → 清空目标与队列。
+        // 必须排在加码词之前：加码词是本版新增的，原版没有它，
+        // 「货架不要再来还要查」这种句子在原版是清空。排在后面会被加码词抢走，
+        // 把一次清空变成「加码 / 设目标」——方向上是误报。
+        for w in resetWords where t.contains(w) {
+            res.action = .reset
+            return res
+        }
+
         // 加码词 → 追加到待找队列。
         // 排在查询之后：查询词和加码词同时出现时按查询处理。
         // 已有目标码时加码词后面必须真的跟着一个码（与查询的 A3 闸门同口径）。
@@ -326,11 +335,6 @@ enum SpeechParser {
                 res.code = addCode
                 return res
             }
-        }
-
-        for w in resetWords where t.contains(w) {
-            res.action = .reset
-            return res
         }
 
         // 只报了一个 4 位码：只有在「还没有目标码」时才算查询。

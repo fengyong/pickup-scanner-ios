@@ -16,6 +16,7 @@ TEAM="YC9UFHH73D"
 BUNDLE_ID="ord.pickup-scanner"
 PROFILE="$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles/e454e5ef-5327-49aa-9dbc-84d36f628787.mobileprovision"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+DERIVED="$ROOT/build"
 
 if [[ ! -f "$PROFILE" ]]; then
   echo "缺少通配描述文件: $PROFILE" >&2
@@ -28,13 +29,14 @@ xcodebuild \
   -scheme MiPickupScanner \
   -configuration Debug \
   -destination "id=$UDID" \
+  -derivedDataPath "$DERIVED" \
   CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
   ENABLE_DEBUG_DYLIB=NO \
   build | tail -1
 
-APP="$ROOT/build/Debug-iphoneos/MiPickupScanner.app"
-DERIVED="$HOME/Library/Developer/Xcode/DerivedData/MiPickupScanner-*/Build/Products/Debug-iphoneos/MiPickupScanner.app"
-ACTUAL_APP=$(ls -d $DERIVED 2>/dev/null | head -1)
+# 产物目录固定在工程下的 build/：原来用 DerivedData 通配符取第一个，
+# 机器上有多份 DerivedData 时会签到旧包上、装上去的却是新代码以外的产物。
+ACTUAL_APP="$DERIVED/Build/Products/Debug-iphoneos/MiPickupScanner.app"
 
 echo "==> 2/4 内嵌描述文件 + 写 Entitlements"
 ENT=$(mktemp /tmp/ent.XXXXXX)

@@ -620,7 +620,7 @@ struct CodeSheet: View {
                     .frame(height: 64)
                     .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 16))
                     .onChange(of: code) { _, v in
-                        code = String(v.filter(\.isNumber).prefix(4))
+                        code = String(v.filter { $0.isASCII && $0.isNumber }.prefix(4))
                     }
                 HStack(spacing: 10) {
                     if !app.settings.target.isEmpty, isValid {
